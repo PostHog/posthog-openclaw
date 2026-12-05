@@ -6,7 +6,10 @@ const onDiagnosticEventMock = vi.hoisted(() => vi.fn())
 
 vi.mock('posthog-node', () => ({
     PostHog: class {
-        capture = captureMock
+        captureAi = captureMock
+        capture(message: { event: string }) {
+            throw new Error(`${message.event} was sent with capture(), not captureAi()`)
+        }
         shutdown = shutdownMock
     },
 }))

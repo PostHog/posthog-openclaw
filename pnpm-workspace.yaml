@@ -11,7 +11,3 @@ allowBuilds:
     sharp: true
 
 minimumReleaseAge: 10080
-minimumReleaseAgeExclude:
-    - posthog-node
-    - '@posthog/core'
-    - '@posthog/types'
