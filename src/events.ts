@@ -5,7 +5,14 @@ import type {
     PluginHookToolContext,
 } from './openclaw-types.js'
 import type { LastAssistantInfo, RunState } from './types.js'
-import { formatInputMessages, formatOutputChoices, generateSpanId, redactForPrivacy, safeStringify } from './utils.js'
+import {
+    boundDistinctId,
+    formatInputMessages,
+    formatOutputChoices,
+    generateSpanId,
+    redactForPrivacy,
+    safeStringify,
+} from './utils.js'
 import { VERSION } from './version.js'
 
 export type AiGenerationEvent = {
@@ -46,7 +53,7 @@ export function buildAiGeneration(
     lastAssistant: LastAssistantInfo = {}
 ): AiGenerationEvent {
     const latency = (Date.now() - runState.startTime) / 1000
-    const distinctId = runState.sessionId ?? runState.sessionKey ?? output.runId
+    const distinctId = boundDistinctId(runState.sessionId ?? runState.sessionKey ?? output.runId)
 
     return {
         event: '$ai_generation',
@@ -88,7 +95,7 @@ export function buildAiSpan(
     sessionId?: string
 ): AiSpanEvent {
     const resolvedSessionId = sessionId ?? ctx.sessionKey ?? null
-    const distinctId = resolvedSessionId ?? 'unknown'
+    const distinctId = boundDistinctId(resolvedSessionId ?? 'unknown')
     const spanId = generateSpanId()
     const latency = typeof event.durationMs === 'number' ? event.durationMs / 1000 : null
 
@@ -122,7 +129,7 @@ export function buildAiTrace(
     sessionId?: string
 ): AiTraceEvent {
     const resolvedSessionId = sessionId ?? event.sessionKey ?? null
-    const distinctId = resolvedSessionId ?? 'unknown'
+    const distinctId = boundDistinctId(resolvedSessionId ?? 'unknown')
     const latency = typeof event.durationMs === 'number' ? event.durationMs / 1000 : null
 
     return {

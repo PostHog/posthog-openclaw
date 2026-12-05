@@ -84,7 +84,7 @@ export function registerPostHogHooks(api: OpenClawPluginApi, config: PostHogPlug
                 const tokenTotals = traceTokens.get(traceId)
                 const sessionId = sessionKey ? sessionWindows.get(sessionKey)?.sessionId : undefined
                 const traceEvent = buildAiTrace(traceId, evt, tokenTotals, sessionId)
-                client.capture({
+                client.captureAi({
                     distinctId: traceEvent.distinctId,
                     event: traceEvent.event,
                     properties: traceEvent.properties,
@@ -297,7 +297,7 @@ export function registerPostHogHooks(api: OpenClawPluginApi, config: PostHogPlug
         }
 
         const generation = buildAiGeneration(runState, event, config.privacyMode, lastAssistant)
-        c.capture({
+        c.captureAi({
             distinctId: generation.distinctId,
             event: generation.event,
             properties: generation.properties,
@@ -320,7 +320,7 @@ export function registerPostHogHooks(api: OpenClawPluginApi, config: PostHogPlug
         const sessionId = sessionKey ? sessionWindows.get(sessionKey)?.sessionId : undefined
 
         const span = buildAiSpan(traceId, parentSpanId, event, ctx, config.privacyMode, sessionId)
-        c.capture({
+        c.captureAi({
             distinctId: span.distinctId,
             event: span.event,
             properties: span.properties,

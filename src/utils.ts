@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { LastAssistantInfo } from './types.js'
 
 export function generateTraceId(): string {
@@ -7,6 +7,14 @@ export function generateTraceId(): string {
 
 export function generateSpanId(): string {
     return randomUUID()
+}
+
+const MAX_DISTINCT_ID_BYTES = 200
+
+/** Capture v1 rejects a distinct id over 200 UTF-8 bytes, so a longer one is replaced by its hash. */
+export function boundDistinctId(distinctId: string): string {
+    if (Buffer.byteLength(distinctId, 'utf8') <= MAX_DISTINCT_ID_BYTES) return distinctId
+    return `sha256:${createHash('sha256').update(distinctId).digest('hex')}`
 }
 
 export function parseLastAssistant(lastAssistant: unknown): LastAssistantInfo {
