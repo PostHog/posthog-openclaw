@@ -73,7 +73,10 @@
         ],
         "runtimeExtensions": [
             "./dist/index.js"
-        ]
+        ],
+        "install": {
+            "minHostVersion": ">=2026.6.6"
+        }
     },
     "bugs": {
         "url": "https://github.com/PostHog/posthog-openclaw/issues"
