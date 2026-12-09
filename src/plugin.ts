@@ -1,5 +1,5 @@
 import type { DiagnosticMessageProcessedEvent, OpenClawPluginApi } from './openclaw-types.js'
-import { onDiagnosticEvent } from 'openclaw/plugin-sdk'
+import { onDiagnosticEvent } from 'openclaw/plugin-sdk/diagnostic-runtime'
 import { buildAiGeneration, buildAiSpan, buildAiTrace } from './events.js'
 import type { PostHogPluginConfig, RunState } from './types.js'
 import { generateSpanId, generateTraceId, parseLastAssistant } from './utils.js'

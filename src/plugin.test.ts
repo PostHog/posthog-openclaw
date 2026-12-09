@@ -14,7 +14,7 @@ vi.mock('posthog-node', () => ({
     },
 }))
 
-vi.mock('openclaw/plugin-sdk', () => ({
+vi.mock('openclaw/plugin-sdk/diagnostic-runtime', () => ({
     onDiagnosticEvent: onDiagnosticEventMock,
 }))
 

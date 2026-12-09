@@ -3,10 +3,12 @@ packages:
 
 allowBuilds:
     '@discordjs/opus': true
+    '@google/genai': false
     '@whiskeysockets/baileys': true
     esbuild: true
     koffi: true
     node-llama-cpp: true
+    openclaw: false
     protobufjs: true
     sharp: true
 
