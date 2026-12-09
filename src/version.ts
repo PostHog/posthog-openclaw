@@ -1,2 +1,2 @@
 // This is auto-updated during the release process by the "sync-version" step.
-export const VERSION = '0.4.0'
+export const VERSION = '0.5.0'

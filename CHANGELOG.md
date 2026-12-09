@@ -1,5 +1,11 @@
 # @posthog/openclaw
 
+## 0.5.0
+
+### Minor Changes
+
+- 4059fca: Require `openclaw >= 2026.6.6` to exclude versions affected by published security advisories, both as the peer dependency and as `openclaw.install.minHostVersion` so older hosts skip the plugin. Import `onDiagnosticEvent` from `openclaw/plugin-sdk/diagnostic-runtime`, since newer OpenClaw releases no longer export the `openclaw/plugin-sdk` root.
+
 ## 0.4.0
 
 ### Minor Changes
