@@ -232,6 +232,7 @@ jobs:
               with:
                   ref: main
                   fetch-depth: 0
+                  persist-credentials: false
 
             - name: Configure Git
               run: |
@@ -269,9 +270,10 @@ jobs:
             - name: Push tag to GitHub
               if: steps.check-package-version.outputs.is-new-version == 'true'
               env:
+                  GH_TOKEN: ${{ github.token }}
                   COMMITTED_VERSION: ${{ steps.check-package-version.outputs.committed-version }}
               run: |
-                  git push origin "$COMMITTED_VERSION"
+                  git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$COMMITTED_VERSION"
 
             - name: Create GitHub Release
               if: steps.check-package-version.outputs.is-new-version == 'true'
