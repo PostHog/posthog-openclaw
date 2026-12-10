@@ -102,13 +102,14 @@ jobs:
               with:
                   app-id: ${{ secrets.GH_APP_POSTHOG_OPENCLAW_RELEASER_APP_ID }}
                   private-key: ${{ secrets.GH_APP_POSTHOG_OPENCLAW_RELEASER_PRIVATE_KEY }}
+                  permission-contents: write
 
             - name: Checkout repository
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   ref: main
                   fetch-depth: 0
-                  token: ${{ steps.releaser.outputs.token }}
+                  persist-credentials: false
 
             - name: Configure Git
               run: |
@@ -231,6 +232,7 @@ jobs:
               with:
                   ref: main
                   fetch-depth: 0
+                  persist-credentials: false
 
             - name: Configure Git
               run: |
@@ -268,9 +270,10 @@ jobs:
             - name: Push tag to GitHub
               if: steps.check-package-version.outputs.is-new-version == 'true'
               env:
+                  GH_TOKEN: ${{ github.token }}
                   COMMITTED_VERSION: ${{ steps.check-package-version.outputs.committed-version }}
               run: |
-                  git push origin "$COMMITTED_VERSION"
+                  git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$COMMITTED_VERSION"
 
             - name: Create GitHub Release
               if: steps.check-package-version.outputs.is-new-version == 'true'
