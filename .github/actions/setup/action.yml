@@ -6,6 +6,10 @@ inputs:
         description: 'Whether to install dependencies'
         required: false
         default: 'true'
+    ignore-scripts:
+        description: 'Whether to skip dependency lifecycle scripts during install'
+        required: false
+        default: 'false'
 
 runs:
     using: composite
@@ -23,5 +27,12 @@ runs:
 
         - name: Install dependencies
           if: inputs.install == 'true'
-          run: pnpm install --frozen-lockfile
+          env:
+              IGNORE_SCRIPTS: ${{ inputs.ignore-scripts }}
+          run: |
+              if [ "$IGNORE_SCRIPTS" = 'true' ]; then
+                pnpm install --frozen-lockfile --ignore-scripts
+              else
+                pnpm install --frozen-lockfile
+              fi
           shell: bash

@@ -96,14 +96,6 @@ jobs:
                   message: '✅ Release approved! Version bump in progress...'
                   emoji_reaction: 'white_check_mark'
 
-            - name: Get GitHub App token
-              id: releaser
-              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-              with:
-                  app-id: ${{ secrets.GH_APP_POSTHOG_OPENCLAW_RELEASER_APP_ID }}
-                  private-key: ${{ secrets.GH_APP_POSTHOG_OPENCLAW_RELEASER_PRIVATE_KEY }}
-                  permission-contents: write
-
             - name: Checkout repository
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -118,6 +110,8 @@ jobs:
 
             - name: Setup environment
               uses: ./.github/actions/setup
+              with:
+                  ignore-scripts: 'true'
 
             - name: Apply changesets and update version
               id: apply-changesets
@@ -133,7 +127,7 @@ jobs:
                   sed -i "s/export const VERSION = '.*'/export const VERSION = '${NEW_VERSION}'/" src/version.ts
 
             - name: Update lockfile
-              run: pnpm install --no-frozen-lockfile
+              run: pnpm install --lockfile-only --ignore-scripts
 
             - name: Check for version bump changes
               id: check-changes
@@ -144,6 +138,15 @@ jobs:
                   else
                     echo "committed=true" >> "$GITHUB_OUTPUT"
                   fi
+
+            - name: Get GitHub App token
+              id: releaser
+              if: steps.check-changes.outputs.committed == 'true'
+              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+              with:
+                  app-id: ${{ secrets.GH_APP_POSTHOG_OPENCLAW_RELEASER_APP_ID }}
+                  private-key: ${{ secrets.GH_APP_POSTHOG_OPENCLAW_RELEASER_PRIVATE_KEY }}
+                  permission-contents: write
 
             - name: Commit version bump and lockfile
               id: commit-version-bump
@@ -241,6 +244,8 @@ jobs:
 
             - name: Setup environment
               uses: ./.github/actions/setup
+              with:
+                  ignore-scripts: 'true'
 
             - name: Check package version
               id: check-package-version
