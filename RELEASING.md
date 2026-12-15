@@ -21,10 +21,17 @@ After review, merge the PR to `main`. No GitHub release label is required.
 A push to `main` that includes `.changeset/*.md` changes automatically starts the release workflow. The workflow then:
 
 1. Checks for pending changesets
-2. Notifies the client libraries team in Slack for approval
-3. Waits for approval from a maintainer via the GitHub `Release` environment
-4. The workflow applies Changesets, publishes the npm package, tags the release, and creates a GitHub Release.
-5. Notifies Slack when the release completes or fails
+2. Applies Changesets without any release credentials, uploads the result as a `release-patch-<attempt>` artifact, and shows the version and changelog changes in the `Prepare release` job summary
+3. Notifies the client libraries team in Slack for approval
+4. Waits for approval of the `Publish to NPM` job via the GitHub `Release` environment
+5. Applies the approved patch, commits the version bump to `main`, publishes the npm package, tags the release, and creates a GitHub Release, all in that one approved job
+6. Notifies Slack when the release completes or fails
+
+Review the `Prepare release` job summary before approving. Each release needs one approval.
+
+If the release fails after approval, re-run the failed jobs. If `main` already contains the version bump, the rerun skips the commit and publishes from that commit. If the patch no longer applies to `main`, the rerun fails; use the latest release run for `main` instead.
+
+npm trusted publishing for this package should require the `Release` environment, so only the approved job can publish.
 
 ### Manual Trigger
 
@@ -48,7 +55,7 @@ If the release workflow reports that no changesets were found, make sure your PR
 
 The independent [release failure notification workflow](.github/workflows/release-failure-notification.yml) checks every completed `main` release attempt and alerts if a job failed, timed out, or was cancelled. This includes runner startup failures and cancellations with job records. It also alerts when the run did not succeed, no job failed, and the `Publish to NPM` job was never created, for example when GitHub Actions stops a run before the publish job starts. Once the publish job succeeds, alerts describe follow-up problems rather than claiming the release failed, and the workflow alerts if the released Slack notification was skipped. It only acts on runs that a push or a manual dispatch started in this repository.
 
-Cancelled runs with no jobs are ignored, including superseded queued runs and manual cancellations before any job is created. A version-bump failure before any steps ran is also ignored when the rejection-reply step confirms an explicit rejection in the same attempt and no other job failed.
+Cancelled runs with no jobs are ignored, including superseded queued runs and manual cancellations before any job is created. A `Publish to NPM` failure before any steps ran is also ignored when the rejection-reply step confirms an explicit rejection in the same attempt and no other job failed.
 
 Job inspection retries transient GitHub API failures up to three times. If inspection still fails, it logs the HTTP status or error type and message, then posts a fallback alert with the overall run status and logs link so the release can be checked manually. Error diagnostics stay in the run log, not in the Slack message.
 
