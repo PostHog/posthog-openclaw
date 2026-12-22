@@ -31,6 +31,9 @@ export function parseLastAssistant(lastAssistant: unknown): LastAssistantInfo {
     if (typeof obj.errorMessage === 'string') {
         result.errorMessage = obj.errorMessage
     }
+    if (obj.stopReason === 'error') {
+        result.errorSummary = summarizeErrorForPrivacy(obj)
+    }
 
     const usage = obj.usage
     if (typeof usage === 'object' && usage !== null) {
@@ -50,17 +53,56 @@ export function redactForPrivacy<T>(value: T, privacyMode: boolean): T | null {
     return privacyMode ? null : value
 }
 
+const ERROR_NAME_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$.]{0,127}$/
+const ERROR_CODE_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/
+
+function readField(value: unknown, key: string): unknown {
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined
+}
+
+function errorCode(value: unknown): string | undefined {
+    if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value)
+    return typeof value === 'string' && ERROR_CODE_PATTERN.test(value) ? value : undefined
+}
+
 /**
- * `$ai_error` in privacy mode: a fixed label, because the error text can repeat
- * prompts and tool output.
+ * Describes a failed assistant message for `$ai_error` in privacy mode without its error
+ * text, which can repeat prompts and tool output. Only the error name and code that the
+ * message carries as structured fields are kept, and only when they pass a strict pattern.
+ * The format follows `@posthog/ai` and `posthog.ai`.
+ */
+export function summarizeErrorForPrivacy(message: unknown): string {
+    try {
+        let name = 'Error'
+        const codes = new Set<string>()
+        const diagnostics = readField(message, 'diagnostics')
+        const errors = Array.isArray(diagnostics)
+            ? diagnostics.map((diagnostic: unknown) => readField(diagnostic, 'error'))
+            : []
+        const error = errors.filter((candidate) => typeof candidate === 'object' && candidate !== null).pop()
+        const diagnosticName = readField(error, 'name')
+        if (typeof diagnosticName === 'string' && ERROR_NAME_PATTERN.test(diagnosticName)) name = diagnosticName
+        for (const value of [readField(error, 'code'), readField(message, 'errorCode')]) {
+            const code = errorCode(value)
+            if (code !== undefined) codes.add(code)
+        }
+        return [name, ...codes].join(' ')
+    } catch {
+        return 'Error'
+    }
+}
+
+/**
+ * `$ai_error` in privacy mode: the summary instead of the error text, because the text
+ * can repeat prompts and tool output.
  */
 export function redactErrorForPrivacy(
     error: string | null | undefined,
     privacyMode: boolean,
-    label: 'Error' | 'ToolError' = 'Error'
+    summary = 'Error'
 ): string | null {
     if (error === null || error === undefined) return null
-    return privacyMode ? label : error
+    return privacyMode ? summary : error
 }
 
 export function safeStringify(value: unknown): string | undefined {

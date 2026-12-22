@@ -12,6 +12,7 @@ import type {
 } from './openclaw-types.js'
 import { buildAiGeneration, buildAiSpan, buildAiTrace, mapStopReason } from './events.js'
 import type { LastAssistantInfo, RunState } from './types.js'
+import { parseLastAssistant } from './utils.js'
 
 describe('buildAiGeneration', () => {
     const baseRunState: RunState = {
@@ -525,6 +526,20 @@ describe('$ai_error in privacy mode', () => {
 
         expect(result.properties.$ai_is_error).toBe(true)
         expect(result.properties.$ai_error).toBe('Error')
+    })
+
+    test('sends the summary for a failed generation', () => {
+        const lastAssistant = parseLastAssistant({
+            stopReason: 'error',
+            errorMessage: secret,
+            errorCode: 'rate_limit_exceeded',
+            diagnostics: [{ type: 'provider_failure', timestamp: 1, error: { name: 'APIError', message: secret } }],
+        })
+
+        expect(buildAiGeneration(runState, output, true, lastAssistant).properties.$ai_error).toBe(
+            'APIError rate_limit_exceeded'
+        )
+        expect(buildAiGeneration(runState, output, false, lastAssistant).properties.$ai_error).toBe(secret)
     })
 
     test('sends a fixed label for a failed tool', () => {

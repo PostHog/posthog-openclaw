@@ -75,7 +75,7 @@ export function buildAiGeneration(
             $ai_output_cost_usd: lastAssistant.cost?.output ?? null,
             $ai_stop_reason: mapStopReason(lastAssistant.stopReason),
             $ai_is_error: lastAssistant.stopReason === 'error',
-            $ai_error: redactErrorForPrivacy(lastAssistant.errorMessage, privacyMode),
+            $ai_error: redactErrorForPrivacy(lastAssistant.errorMessage, privacyMode, lastAssistant.errorSummary),
             $ai_lib: 'posthog-openclaw',
             $ai_lib_version: VERSION,
             $ai_framework: 'openclaw',

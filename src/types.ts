@@ -10,6 +10,8 @@ export type PostHogPluginConfig = {
 export type LastAssistantInfo = {
     stopReason?: string
     errorMessage?: string
+    /** The error without its text, sent as `$ai_error` in privacy mode. */
+    errorSummary?: string
     cost?: {
         input: number
         output: number

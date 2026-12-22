@@ -2,4 +2,4 @@
 '@posthog/openclaw': patch
 ---
 
-Privacy mode now covers `$ai_error`. With `privacyMode: true`, a failed generation or trace sends `Error` and a failed tool sends `ToolError` instead of the error text, which could hold the tool's full output.
+Privacy mode now covers `$ai_error`. With `privacyMode: true`, `$ai_error` no longer holds the error text, which could repeat prompts and tool output. A failed generation sends the error's name and code when OpenClaw reports them, and `Error` otherwise. A failed tool sends `ToolError` and a failed trace sends `Error`.
