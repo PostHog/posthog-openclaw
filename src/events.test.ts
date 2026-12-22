@@ -542,6 +542,31 @@ describe('$ai_error in privacy mode', () => {
         expect(buildAiGeneration(runState, output, false, lastAssistant).properties.$ai_error).toBe(secret)
     })
 
+    test('does not report an aborted generation as a failed one', () => {
+        const lastAssistant = parseLastAssistant({ stopReason: 'aborted', errorMessage: secret })
+        const result = buildAiGeneration(runState, output, true, lastAssistant)
+
+        expect(result.properties.$ai_is_error).toBe(false)
+        expect(result.properties.$ai_error).toBe('Aborted')
+    })
+
+    test('keeps $ai_error null for an empty error string', () => {
+        const generation = buildAiGeneration(runState, output, true, { stopReason: 'stop', errorMessage: '' })
+        const span = buildAiSpan('trace-1', undefined, { ...toolEvent, error: '' }, toolCtx, true)
+        const trace = buildAiTrace(
+            'trace-1',
+            { ...diagnosticEvent, outcome: 'completed', error: '' },
+            undefined,
+            undefined,
+            true
+        )
+
+        for (const event of [generation, span, trace]) {
+            expect(event.properties.$ai_is_error).toBe(false)
+            expect(event.properties.$ai_error).toBeNull()
+        }
+    })
+
     test('sends a fixed label for a failed tool', () => {
         const result = buildAiSpan('trace-1', undefined, toolEvent, toolCtx, true)
 

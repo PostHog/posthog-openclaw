@@ -31,7 +31,7 @@ export function parseLastAssistant(lastAssistant: unknown): LastAssistantInfo {
     if (typeof obj.errorMessage === 'string') {
         result.errorMessage = obj.errorMessage
     }
-    if (obj.stopReason === 'error') {
+    if (typeof obj.errorMessage === 'string') {
         result.errorSummary = summarizeErrorForPrivacy(obj)
     }
 
@@ -73,16 +73,27 @@ function errorCode(value: unknown): string | undefined {
  */
 export function summarizeErrorForPrivacy(message: unknown): string {
     try {
+        if (readField(message, 'stopReason') === 'aborted') return 'Aborted'
         let name = 'Error'
         const codes = new Set<string>()
         const diagnostics = readField(message, 'diagnostics')
-        const errors = Array.isArray(diagnostics)
-            ? diagnostics.map((diagnostic: unknown) => readField(diagnostic, 'error'))
-            : []
-        const error = errors.filter((candidate) => typeof candidate === 'object' && candidate !== null).pop()
+        const error = (Array.isArray(diagnostics) ? diagnostics : [])
+            // A transport failure that fell back to another transport did not end the request.
+            .filter((diagnostic: unknown) => readField(readField(diagnostic, 'details'), 'fallbackTransport') == null)
+            .map((diagnostic: unknown) => readField(diagnostic, 'error'))
+            .filter((candidate) => typeof candidate === 'object' && candidate !== null)
+            .pop()
         const diagnosticName = readField(error, 'name')
-        if (typeof diagnosticName === 'string' && ERROR_NAME_PATTERN.test(diagnosticName)) name = diagnosticName
-        for (const value of [readField(error, 'code'), readField(message, 'errorCode')]) {
+        // OpenClaw names a diagnostic built from a non-Error value `ThrownValue`.
+        if (
+            typeof diagnosticName === 'string' &&
+            diagnosticName !== 'ThrownValue' &&
+            ERROR_NAME_PATTERN.test(diagnosticName)
+        ) {
+            name = diagnosticName
+        }
+        const fields = [readField(error, 'code'), readField(message, 'errorCode'), readField(message, 'errorType')]
+        for (const value of fields) {
             const code = errorCode(value)
             if (code !== undefined) codes.add(code)
         }
@@ -102,7 +113,8 @@ export function redactErrorForPrivacy(
     summary = 'Error'
 ): string | null {
     if (error === null || error === undefined) return null
-    return privacyMode ? summary : error
+    if (privacyMode) return error === '' ? null : summary
+    return error
 }
 
 export function safeStringify(value: unknown): string | undefined {

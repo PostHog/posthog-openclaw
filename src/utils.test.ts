@@ -28,8 +28,66 @@ describe('summarizeErrorForPrivacy', () => {
         expect(summarizeErrorForPrivacy(message)).toBe('Error 429 rate_limit_exceeded')
     })
 
+    test('keeps the error code and type of a provider HTTP failure', () => {
+        const message = {
+            stopReason: 'error',
+            errorMessage: `529: ${secret}`,
+            errorCode: '529',
+            errorType: 'overloaded_error',
+            errorBody: secret,
+        }
+
+        expect(summarizeErrorForPrivacy(message)).toBe('Error 529 overloaded_error')
+    })
+
+    test('ignores the placeholder name of a diagnostic built from a string', () => {
+        const message = {
+            stopReason: 'error',
+            errorMessage: secret,
+            errorCode: 'ECONNRESET',
+            diagnostics: [
+                {
+                    type: 'provider_transport_failure',
+                    timestamp: 1,
+                    error: { name: 'ThrownValue', message: secret },
+                    details: { eventsEmitted: false, phase: 'before_message_stream_start' },
+                },
+            ],
+        }
+
+        expect(summarizeErrorForPrivacy(message)).toBe('Error ECONNRESET')
+    })
+
+    test('skips the diagnostic of a transport failure that fell back to another transport', () => {
+        const message = {
+            stopReason: 'error',
+            errorMessage: secret,
+            errorCode: 'rate_limit_exceeded',
+            diagnostics: [
+                {
+                    type: 'provider_transport_failure',
+                    timestamp: 1,
+                    error: { name: 'TypeError', message: secret, code: 'ECONNREFUSED' },
+                    details: { configuredTransport: 'auto', fallbackTransport: 'sse' },
+                },
+            ],
+        }
+
+        expect(summarizeErrorForPrivacy(message)).toBe('Error rate_limit_exceeded')
+    })
+
+    test('labels an aborted message as aborted', () => {
+        const message = { stopReason: 'aborted', errorMessage: secret, errorCode: 'ABORT_ERR', errorType: secret }
+
+        expect(summarizeErrorForPrivacy(message)).toBe('Aborted')
+    })
+
     test('leaves out a name or code that is not a plain token', () => {
-        const message = { diagnostics: [{ error: { name: secret, message: secret, code: secret } }], errorCode: secret }
+        const message = {
+            diagnostics: [{ error: { name: secret, message: secret, code: secret } }],
+            errorCode: secret,
+            errorType: secret,
+        }
 
         expect(summarizeErrorForPrivacy(message)).toBe('Error')
     })

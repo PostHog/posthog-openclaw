@@ -73,7 +73,7 @@ Captured on every LLM call (correlated `llm_input` + `llm_output` hooks).
 | `$ai_output_cost_usd`         | Output cost in USD                                               |
 | `$ai_stop_reason`             | Why generation stopped (`stop`, `length`, `tool_calls`, `error`) |
 | `$ai_is_error`                | Whether the generation errored                                   |
-| `$ai_error`                   | Error message (if any)                                           |
+| `$ai_error`                   | Error message, if any (code and type only in privacy mode)       |
 | `$ai_input`                   | Input messages in OpenAI format (redacted in privacy mode)       |
 | `$ai_output_choices`          | Output choices (redacted in privacy mode)                        |
 | `$ai_trace_id`                | Trace ID for hierarchical grouping                               |
@@ -88,17 +88,17 @@ Captured on every LLM call (correlated `llm_input` + `llm_output` hooks).
 
 Captured for each tool call (`after_tool_call` hook).
 
-| Property           | Description                                      |
-| ------------------ | ------------------------------------------------ |
-| `$ai_span_name`    | Tool name                                        |
-| `$ai_latency`      | Tool execution duration in seconds               |
-| `$ai_is_error`     | Whether the tool call errored                    |
-| `$ai_error`        | Error message (if any)                           |
-| `$ai_input_state`  | Tool input parameters (redacted in privacy mode) |
-| `$ai_output_state` | Tool output result (redacted in privacy mode)    |
-| `$ai_trace_id`     | Trace ID                                         |
-| `$ai_span_id`      | Span ID for this tool call                       |
-| `$ai_parent_id`    | Parent generation span ID                        |
+| Property           | Description                                         |
+| ------------------ | --------------------------------------------------- |
+| `$ai_span_name`    | Tool name                                           |
+| `$ai_latency`      | Tool execution duration in seconds                  |
+| `$ai_is_error`     | Whether the tool call errored                       |
+| `$ai_error`        | Error message, if any (`ToolError` in privacy mode) |
+| `$ai_input_state`  | Tool input parameters (redacted in privacy mode)    |
+| `$ai_output_state` | Tool output result (redacted in privacy mode)       |
+| `$ai_trace_id`     | Trace ID                                            |
+| `$ai_span_id`      | Span ID for this tool call                          |
+| `$ai_parent_id`    | Parent generation span ID                           |
 
 ### `$ai_trace`
 
@@ -112,12 +112,12 @@ Captured when a message cycle completes (`message.processed` diagnostic event).
 | `$ai_total_input_tokens`  | Accumulated input tokens across all generations in the trace  |
 | `$ai_total_output_tokens` | Accumulated output tokens across all generations in the trace |
 | `$ai_is_error`            | Whether the message cycle errored                             |
-| `$ai_error`               | Error message (if any)                                        |
+| `$ai_error`               | Error message, if any (`Error` in privacy mode)               |
 | `$ai_channel`             | Message channel                                               |
 
 ## Privacy
 
-With `privacyMode: true`, no message content, prompts, or tool parameters are sent to PostHog. `$ai_error` is sent without the error text, because the text can repeat prompts and tool output. A failed generation sends the error's name and code when OpenClaw reports them (for example `APIError rate_limit_exceeded`), and `Error` otherwise. A failed tool sends `ToolError` and a failed trace sends `Error`. Token counts, latency, model info, and error status are always captured.
+With `privacyMode: true`, no message content, prompts, or tool parameters are sent to PostHog. `$ai_error` is sent without the error text, because the text can repeat prompts and tool output. A failed generation sends the error's name, code and type when OpenClaw reports them (for example `Error 529 overloaded_error`), and `Error` otherwise. An aborted generation sends `Aborted`. A failed tool sends `ToolError` and a failed trace sends `Error`. Token counts, latency, model info, and error status are always captured.
 
 ## Development
 
