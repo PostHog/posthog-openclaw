@@ -50,6 +50,19 @@ export function redactForPrivacy<T>(value: T, privacyMode: boolean): T | null {
     return privacyMode ? null : value
 }
 
+/**
+ * `$ai_error` in privacy mode: a fixed label, because the error text can repeat
+ * prompts and tool output.
+ */
+export function redactErrorForPrivacy(
+    error: string | null | undefined,
+    privacyMode: boolean,
+    label: 'Error' | 'ToolError' = 'Error'
+): string | null {
+    if (error === null || error === undefined) return null
+    return privacyMode ? label : error
+}
+
 export function safeStringify(value: unknown): string | undefined {
     if (value === undefined || value === null) {
         return undefined

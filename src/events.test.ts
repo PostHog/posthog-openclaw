@@ -489,3 +489,69 @@ describe('buildAiTrace', () => {
         expect(result.properties.$ai_total_output_tokens).toBeNull()
     })
 })
+
+describe('$ai_error in privacy mode', () => {
+    const secret = 'cat .env: API_KEY=hunter2'
+    const runState: RunState = {
+        traceId: 'trace-1',
+        spanId: 'span-1',
+        startTime: Date.now() - 1500,
+        model: 'gpt-4o',
+        provider: 'openai',
+        input: [{ role: 'user', content: 'hello' }],
+        sessionKey: 'telegram:123',
+    }
+    const output: PluginHookLlmOutputEvent = {
+        runId: 'run-1',
+        sessionId: 'sess-1',
+        provider: 'openai',
+        model: 'gpt-4o',
+        assistantTexts: [],
+    }
+    const toolEvent: PluginHookAfterToolCallEvent = { toolName: 'exec', params: {}, error: secret }
+    const toolCtx: PluginHookToolContext = { toolName: 'exec', sessionKey: 'telegram:123' }
+    const diagnosticEvent = {
+        type: 'message.processed' as const,
+        ts: Date.now(),
+        seq: 1,
+        channel: 'telegram',
+        outcome: 'error' as const,
+        error: secret,
+        sessionKey: 'telegram:123',
+    } satisfies DiagnosticMessageProcessedEvent
+
+    test('sends a fixed label for a failed generation', () => {
+        const result = buildAiGeneration(runState, output, true, { stopReason: 'error', errorMessage: secret })
+
+        expect(result.properties.$ai_is_error).toBe(true)
+        expect(result.properties.$ai_error).toBe('Error')
+    })
+
+    test('sends a fixed label for a failed tool', () => {
+        const result = buildAiSpan('trace-1', undefined, toolEvent, toolCtx, true)
+
+        expect(result.properties.$ai_is_error).toBe(true)
+        expect(result.properties.$ai_error).toBe('ToolError')
+    })
+
+    test('sends a fixed label for a failed trace', () => {
+        const result = buildAiTrace('trace-1', diagnosticEvent, undefined, undefined, true)
+
+        expect(result.properties.$ai_is_error).toBe(true)
+        expect(result.properties.$ai_error).toBe('Error')
+    })
+
+    test('sends the error text with privacy mode off', () => {
+        expect(buildAiSpan('trace-1', undefined, toolEvent, toolCtx, false).properties.$ai_error).toBe(secret)
+        expect(buildAiTrace('trace-1', diagnosticEvent).properties.$ai_error).toBe(secret)
+    })
+
+    test('keeps $ai_error null when there is no error', () => {
+        const okTool = { ...toolEvent, error: undefined }
+        const okTrace = { ...diagnosticEvent, outcome: 'completed' as const, error: undefined }
+
+        expect(buildAiGeneration(runState, output, true).properties.$ai_error).toBeNull()
+        expect(buildAiSpan('trace-1', undefined, okTool, toolCtx, true).properties.$ai_error).toBeNull()
+        expect(buildAiTrace('trace-1', okTrace, undefined, undefined, true).properties.$ai_error).toBeNull()
+    })
+})

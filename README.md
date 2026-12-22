@@ -117,7 +117,7 @@ Captured when a message cycle completes (`message.processed` diagnostic event).
 
 ## Privacy
 
-With `privacyMode: true`, no message content, prompts, or tool parameters are sent to PostHog. Token counts, latency, model info, and error status are always captured.
+With `privacyMode: true`, no message content, prompts, or tool parameters are sent to PostHog. `$ai_error` is sent as a fixed label (`Error`, or `ToolError` for a failed tool) instead of the error text, because the text can repeat prompts and tool output. Token counts, latency, model info, and error status are always captured.
 
 ## Development
 
