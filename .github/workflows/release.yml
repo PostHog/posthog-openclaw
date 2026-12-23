@@ -6,6 +6,12 @@ on:
         paths:
             - '.changeset/*.md'
     workflow_dispatch:
+        inputs:
+            allow_untagged:
+                description: 'Allow bumping past an unfinished release on main (use only to abandon it)'
+                type: boolean
+                required: false
+                default: false
 
 permissions:
     contents: read
@@ -28,6 +34,11 @@ jobs:
               with:
                   ref: main
                   fetch-depth: 0
+
+            - name: Check for an unfinished release
+              env:
+                  ALLOW_UNTAGGED: ${{ inputs.allow_untagged && 'true' || '' }}
+              run: node scripts/release-state.cjs check-previous ${ALLOW_UNTAGGED:+--allow-untagged}
 
             - name: Check for changesets
               id: check
@@ -72,7 +83,9 @@ jobs:
             - name: Apply changesets and update version
               id: apply-changesets
               run: |
+                  node scripts/release-state.cjs check-previous --allow-untagged --state "$RUNNER_TEMP/unfinished.json"
                   pnpm changeset version
+                  node scripts/release-state.cjs check-abandoned --state "$RUNNER_TEMP/unfinished.json"
                   new_version=$(node -p "require('./package.json').version")
                   echo "new-version=$new_version" >> "$GITHUB_OUTPUT"
 
@@ -111,6 +124,13 @@ jobs:
                     git diff --cached -- package.json CHANGELOG.md src/version.ts
                     echo '```'
                   } >> "$GITHUB_STEP_SUMMARY"
+
+            # After the patch is created, so that nothing these write can end up in it.
+            - name: Typecheck
+              run: pnpm typecheck
+
+            - name: Test
+              run: pnpm test
 
             - name: Upload release patch
               if: steps.patch.outputs.changed == 'true'
@@ -309,54 +329,36 @@ jobs:
               id: check-package-version
               uses: PostHog/check-package-version@abc438f5bf4810ab941c4919f570d7f7f4e89473 # v2.1.2
 
-            - name: Typecheck
-              if: steps.check-package-version.outputs.is-new-version == 'true'
-              run: pnpm typecheck
-
-            - name: Test
-              if: steps.check-package-version.outputs.is-new-version == 'true'
-              run: pnpm test
-
-            - name: Tag repository
-              if: steps.check-package-version.outputs.is-new-version == 'true'
-              env:
-                  COMMITTED_VERSION: ${{ steps.check-package-version.outputs.committed-version }}
-              run: |
-                  git tag -a "$COMMITTED_VERSION" -m "$COMMITTED_VERSION"
-
             - name: Publish to NPM
               if: steps.check-package-version.outputs.is-new-version == 'true'
               run: pnpm publish --access public --no-git-checks
               env:
                   NPM_CONFIG_PROVENANCE: true
 
+            # These two steps also run when the version is already on npm, so a rerun finishes the release.
             - name: Push tag to GitHub
-              if: steps.check-package-version.outputs.is-new-version == 'true'
               env:
                   GH_TOKEN: ${{ github.token }}
                   COMMITTED_VERSION: ${{ steps.check-package-version.outputs.committed-version }}
               run: |
-                  git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$COMMITTED_VERSION"
+                  if git rev-parse --verify --quiet "refs/tags/$COMMITTED_VERSION"; then
+                    echo "Tag $COMMITTED_VERSION already exists"
+                    exit 0
+                  fi
+                  git tag -a "$COMMITTED_VERSION" -m "$COMMITTED_VERSION"
+                  git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$COMMITTED_VERSION"
 
             - name: Create GitHub Release
-              if: steps.check-package-version.outputs.is-new-version == 'true'
               env:
                   GH_TOKEN: ${{ github.token }}
                   COMMITTED_VERSION: ${{ steps.check-package-version.outputs.committed-version }}
               run: |
-                  LAST_CHANGELOG_ENTRY=$(awk -v defText="see CHANGELOG.md" '/^## /{if (flag) exit; flag=1; next} flag && /^##$/{exit} flag; END{if (!flag) print defText}' CHANGELOG.md)
-                  gh api \
-                    --method POST \
-                    -H "Accept: application/vnd.github+json" \
-                    -H "X-GitHub-Api-Version: 2022-11-28" \
-                    /repos/${{ github.repository }}/releases \
-                    -f tag_name="$COMMITTED_VERSION" \
-                    -f target_commitish='main' \
-                    -f name="$COMMITTED_VERSION" \
-                    -f body="$LAST_CHANGELOG_ENTRY" \
-                    -F draft=false \
-                    -F prerelease=false \
-                    -F generate_release_notes=false
+                  if gh release view "$COMMITTED_VERSION" --json url --jq .url; then
+                    echo "GitHub Release $COMMITTED_VERSION already exists"
+                    exit 0
+                  fi
+                  node scripts/release-state.cjs notes --package @posthog/openclaw --version "$COMMITTED_VERSION" > "$RUNNER_TEMP/release-notes.md"
+                  gh release create "$COMMITTED_VERSION" --verify-tag --title "$COMMITTED_VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
 
             - name: Send failure event to PostHog
               if: ${{ failure() }}

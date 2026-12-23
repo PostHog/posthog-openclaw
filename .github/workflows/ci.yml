@@ -61,6 +61,9 @@ jobs:
             - name: Test
               run: pnpm test
 
+            - name: Test release scripts
+              run: node --test scripts/release-state.test.cjs
+
     build-pack:
         name: Build and pack verify
         runs-on: ubuntu-latest

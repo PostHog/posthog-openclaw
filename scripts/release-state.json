@@ -1,0 +1,9 @@
+[
+    {
+        "name": "@posthog/openclaw",
+        "versionFile": "package.json",
+        "versionPattern": "\"version\": \"([^\"]+)\"",
+        "tagPrefix": "",
+        "changelog": "CHANGELOG.md"
+    }
+]
