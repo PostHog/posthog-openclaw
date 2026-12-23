@@ -61,12 +61,12 @@ module.exports = async function releaseFailureNotification({ github, context, ch
     }
 
     const failedJobs = jobs.filter((job) => unsuccessful.has(job.conclusion))
-    const versionBump = jobs.find((job) => job.name === 'Bump version and commit to main')
+    const releaseJob = jobs.find((job) => job.name === 'Publish to NPM')
     if (
         run.conclusion === 'failure' &&
         failedJobs.length === 1 &&
-        versionBump?.conclusion === 'failure' &&
-        versionBump.steps?.length === 0 &&
+        releaseJob?.conclusion === 'failure' &&
+        releaseJob.steps?.length === 0 &&
         jobs.some(
             (job) =>
                 job.name === 'Notify Slack - Rejected' &&
