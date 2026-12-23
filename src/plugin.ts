@@ -83,7 +83,7 @@ export function registerPostHogHooks(api: OpenClawPluginApi, config: PostHogPlug
 
                 const tokenTotals = traceTokens.get(traceId)
                 const sessionId = sessionKey ? sessionWindows.get(sessionKey)?.sessionId : undefined
-                const traceEvent = buildAiTrace(traceId, evt, tokenTotals, sessionId)
+                const traceEvent = buildAiTrace(traceId, evt, tokenTotals, sessionId, config.privacyMode)
                 client.captureAi({
                     distinctId: traceEvent.distinctId,
                     event: traceEvent.event,

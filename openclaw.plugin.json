@@ -18,7 +18,7 @@
             "privacyMode": {
                 "type": "boolean",
                 "default": false,
-                "description": "When enabled, LLM input/output content is not sent to PostHog"
+                "description": "When enabled, LLM input/output content and error text are not sent to PostHog"
             },
             "traceGrouping": {
                 "type": "string",
@@ -47,7 +47,7 @@
         },
         "privacyMode": {
             "label": "Privacy Mode",
-            "help": "When enabled, LLM input/output content is not sent to PostHog"
+            "help": "When enabled, LLM input/output content and error text are not sent to PostHog"
         },
         "traceGrouping": {
             "label": "Trace Grouping",

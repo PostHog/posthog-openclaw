@@ -493,6 +493,48 @@ describe('registerPostHogHooks', () => {
         expect(captured.properties.$ai_session_id).toMatch(/^telegram:trace-test:[a-z0-9-]{8}$/)
     })
 
+    test('privacy mode sends a fixed label as the trace $ai_error', async () => {
+        const { api, hooks, services } = createMockApi()
+        let diagnosticListener: (evt: unknown) => void = () => {}
+        onDiagnosticEventMock.mockImplementation((fn: (evt: unknown) => void) => {
+            diagnosticListener = fn
+            return vi.fn()
+        })
+
+        registerPostHogHooks(api, defaultConfig({ privacyMode: true }))
+        await services[0]!.start()
+
+        await hooks.get('llm_input')![0]!(
+            {
+                runId: 'run-private',
+                sessionId: 'sess-private',
+                provider: 'openai',
+                model: 'gpt-4o',
+                prompt: 'hello',
+                historyMessages: [],
+                imagesCount: 0,
+            },
+            { sessionKey: 'telegram:private' }
+        )
+        captureMock.mockClear()
+
+        diagnosticListener({
+            type: 'message.processed',
+            ts: Date.now(),
+            seq: 1,
+            channel: 'telegram',
+            outcome: 'error',
+            error: 'cat .env: API_KEY=hunter2',
+            sessionKey: 'telegram:private',
+        })
+
+        expect(captureMock).toHaveBeenCalledTimes(1)
+        const captured = captureMock.mock.calls[0]![0]
+        expect(captured.event).toBe('$ai_trace')
+        expect(captured.properties.$ai_is_error).toBe(true)
+        expect(captured.properties.$ai_error).toBe('Error')
+    })
+
     test('generation event includes cost from lastAssistant', async () => {
         const { api, hooks, services } = createMockApi()
         registerPostHogHooks(api, defaultConfig())

@@ -10,6 +10,7 @@ import {
     formatInputMessages,
     formatOutputChoices,
     generateSpanId,
+    redactErrorForPrivacy,
     redactForPrivacy,
     safeStringify,
 } from './utils.js'
@@ -74,7 +75,7 @@ export function buildAiGeneration(
             $ai_output_cost_usd: lastAssistant.cost?.output ?? null,
             $ai_stop_reason: mapStopReason(lastAssistant.stopReason),
             $ai_is_error: lastAssistant.stopReason === 'error',
-            $ai_error: lastAssistant.errorMessage ?? null,
+            $ai_error: redactErrorForPrivacy(lastAssistant.errorMessage, privacyMode, lastAssistant.errorSummary),
             $ai_lib: 'posthog-openclaw',
             $ai_lib_version: VERSION,
             $ai_framework: 'openclaw',
@@ -112,7 +113,7 @@ export function buildAiSpan(
             $ai_output_state: redactForPrivacy(safeStringify(event.result), privacyMode),
             $ai_latency: latency,
             $ai_is_error: !!event.error,
-            $ai_error: event.error ?? null,
+            $ai_error: redactErrorForPrivacy(event.error, privacyMode, 'ToolError'),
             $ai_lib: 'posthog-openclaw',
             $ai_lib_version: VERSION,
             $ai_framework: 'openclaw',
@@ -126,7 +127,8 @@ export function buildAiTrace(
     traceId: string,
     event: DiagnosticMessageProcessedEvent,
     tokenTotals?: { input: number; output: number },
-    sessionId?: string
+    sessionId?: string,
+    privacyMode: boolean = false
 ): AiTraceEvent {
     const resolvedSessionId = sessionId ?? event.sessionKey ?? null
     const distinctId = boundDistinctId(resolvedSessionId ?? 'unknown')
@@ -142,7 +144,7 @@ export function buildAiTrace(
             $ai_total_input_tokens: tokenTotals?.input ?? null,
             $ai_total_output_tokens: tokenTotals?.output ?? null,
             $ai_is_error: event.outcome === 'error',
-            $ai_error: event.error ?? null,
+            $ai_error: redactErrorForPrivacy(event.error, privacyMode),
             $ai_lib: 'posthog-openclaw',
             $ai_lib_version: VERSION,
             $ai_framework: 'openclaw',
