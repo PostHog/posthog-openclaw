@@ -46,7 +46,7 @@ Add to your `openclaw.json` (or `openclaw.yaml`):
 | ---------------------- | -------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `apiKey`               | `string`                   | _(required\*)_             | Your PostHog project API key. Can also be provided via the `POSTHOG_API_KEY` environment variable                     |
 | `host`                 | `string`                   | `https://us.i.posthog.com` | PostHog instance URL. Can also be provided via the `POSTHOG_HOST` environment variable                                |
-| `privacyMode`          | `boolean`                  | `false`                    | When enabled, LLM input/output content is not sent to PostHog                                                         |
+| `privacyMode`          | `boolean`                  | `false`                    | When enabled, LLM input/output content and error text are not sent to PostHog                                         |
 | `traceGrouping`        | `"message"` \| `"session"` | `"message"`                | Trace grouping mode. `"message"`: one trace per runId. `"session"`: group all generations in a session into one trace |
 | `sessionWindowMinutes` | `number`                   | `60`                       | Minutes of inactivity before starting a new session window. Applies to both trace grouping modes                      |
 | `enabled`              | `boolean`                  | `true`                     | Enable or disable the plugin                                                                                          |
@@ -61,28 +61,28 @@ Add to your `openclaw.json` (or `openclaw.yaml`):
 
 Captured on every LLM call (correlated `llm_input` + `llm_output` hooks).
 
-| Property                      | Description                                                      |
-| ----------------------------- | ---------------------------------------------------------------- |
-| `$ai_model`                   | Model name (e.g. `gpt-4o`, `claude-3`)                           |
-| `$ai_provider`                | Provider name (e.g. `openai`, `anthropic`)                       |
-| `$ai_latency`                 | Request duration in seconds                                      |
-| `$ai_input_tokens`            | Input token count                                                |
-| `$ai_output_tokens`           | Output token count                                               |
-| `$ai_total_cost_usd`          | Total cost in USD                                                |
-| `$ai_input_cost_usd`          | Input cost in USD                                                |
-| `$ai_output_cost_usd`         | Output cost in USD                                               |
-| `$ai_stop_reason`             | Why generation stopped (`stop`, `length`, `tool_calls`, `error`) |
-| `$ai_is_error`                | Whether the generation errored                                   |
-| `$ai_error`                   | Error message, if any (code and type only in privacy mode)       |
-| `$ai_input`                   | Input messages in OpenAI format (redacted in privacy mode)       |
-| `$ai_output_choices`          | Output choices (redacted in privacy mode)                        |
-| `$ai_trace_id`                | Trace ID for hierarchical grouping                               |
-| `$ai_span_id`                 | Span ID for this generation                                      |
-| `$ai_session_id`              | Session identifier                                               |
-| `$ai_channel`                 | Message channel (e.g. `telegram`, `slack`)                       |
-| `$ai_agent_id`                | Agent identifier                                                 |
-| `cache_read_input_tokens`     | Cache read token count                                           |
-| `cache_creation_input_tokens` | Cache creation token count                                       |
+| Property                      | Description                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| `$ai_model`                   | Model name (e.g. `gpt-4o`, `claude-3`)                                                |
+| `$ai_provider`                | Provider name (e.g. `openai`, `anthropic`)                                            |
+| `$ai_latency`                 | Request duration in seconds                                                           |
+| `$ai_input_tokens`            | Input token count                                                                     |
+| `$ai_output_tokens`           | Output token count                                                                    |
+| `$ai_total_cost_usd`          | Total cost in USD                                                                     |
+| `$ai_input_cost_usd`          | Input cost in USD                                                                     |
+| `$ai_output_cost_usd`         | Output cost in USD                                                                    |
+| `$ai_stop_reason`             | Why generation stopped (`stop`, `length`, `tool_calls`, `error`)                      |
+| `$ai_is_error`                | Whether the generation errored                                                        |
+| `$ai_error`                   | Error message, if any (name, code, and type only in privacy mode; `Aborted` on abort) |
+| `$ai_input`                   | Input messages in OpenAI format (redacted in privacy mode)                            |
+| `$ai_output_choices`          | Output choices (redacted in privacy mode)                                             |
+| `$ai_trace_id`                | Trace ID for hierarchical grouping                                                    |
+| `$ai_span_id`                 | Span ID for this generation                                                           |
+| `$ai_session_id`              | Session identifier                                                                    |
+| `$ai_channel`                 | Message channel (e.g. `telegram`, `slack`)                                            |
+| `$ai_agent_id`                | Agent identifier                                                                      |
+| `cache_read_input_tokens`     | Cache read token count                                                                |
+| `cache_creation_input_tokens` | Cache creation token count                                                            |
 
 ### `$ai_span`
 

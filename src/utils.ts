@@ -30,8 +30,6 @@ export function parseLastAssistant(lastAssistant: unknown): LastAssistantInfo {
     }
     if (typeof obj.errorMessage === 'string') {
         result.errorMessage = obj.errorMessage
-    }
-    if (typeof obj.errorMessage === 'string') {
         result.errorSummary = summarizeErrorForPrivacy(obj)
     }
 
